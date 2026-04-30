@@ -657,10 +657,16 @@ tr:last-child td {
     background: transparent;
     border: none;
     box-shadow: none;
+    overflow: visible;
+  }
+
+  table {
+    min-width: 100% !important;
   }
 
   table, thead, tbody, th, td, tr {
     display: block;
+    width: 100%;
   }
 
   thead tr {
@@ -673,8 +679,8 @@ tr:last-child td {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    margin-bottom: 1rem;
-    padding: 1rem;
+    margin-bottom: 1.5rem;
+    padding: 0.5rem;
     box-shadow: var(--shadow-sm);
   }
 
@@ -682,12 +688,13 @@ tr:last-child td {
     border: none;
     border-bottom: 1px solid #f1f5f9;
     position: relative;
-    padding-left: 50% !important;
-    text-align: right;
-    min-height: 3rem;
+    padding: 1rem 1rem 1rem 45% !important;
+    text-align: left;
+    min-height: 4rem;
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    word-break: break-word;
   }
 
   td:last-child {
@@ -698,14 +705,17 @@ tr:last-child td {
     content: attr(data-label);
     position: absolute;
     left: 1rem;
-    width: 45%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40%;
     padding-right: 10px;
-    white-space: nowrap;
+    white-space: normal;
     text-align: left;
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: var(--text-light);
     text-transform: uppercase;
+    line-height: 1.2;
   }
 }
 
