@@ -568,6 +568,14 @@ tr:last-child td {
 .items-center { align-items: center; }
 .justify-between { justify-content: space-between; }
 .d-none { display: none !important; }
+.d-flex { display: flex !important; }
+.d-block { display: block !important; }
+
+@media (min-width: 769px) {
+  .d-md-none { display: none !important; }
+  .d-md-block { display: block !important; }
+  .d-md-flex { display: flex !important; }
+}
 
 
 /* Page Header Responsiveness */
@@ -654,68 +662,80 @@ tr:last-child td {
 
   /* Table to Card Transformation */
   .table-container {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    overflow: visible;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    margin-top: 1rem;
   }
 
   table {
     min-width: 100% !important;
+    border: none !important;
   }
 
   table, thead, tbody, th, td, tr {
-    display: block;
-    width: 100%;
+    display: block !important;
+    width: 100% !important;
   }
 
   thead tr {
-    position: absolute;
-    top: -9999px;
-    left: -9999px;
+    position: absolute !important;
+    top: -9999px !important;
+    left: -9999px !important;
+    visibility: hidden;
   }
 
   tr {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    margin-bottom: 1.5rem;
-    padding: 0.5rem;
-    box-shadow: var(--shadow-sm);
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-lg) !important;
+    margin-bottom: 2rem !important;
+    padding: 1rem !important;
+    box-shadow: var(--shadow-md) !important;
+    position: relative;
+    overflow: hidden;
   }
 
   td {
-    border: none;
-    border-bottom: 1px solid #f1f5f9;
-    position: relative;
-    padding: 1rem 1rem 1rem 45% !important;
-    text-align: left;
-    min-height: 4rem;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    word-break: break-word;
+    border: none !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    position: relative !important;
+    padding: 2.5rem 1rem 1.25rem 1rem !important; /* Increased top padding for label */
+    text-align: left !important;
+    min-height: 4.5rem;
+    display: block !important;
+    width: 100% !important;
+    word-break: break-all;
   }
 
   td:last-child {
-    border-bottom: none;
+    border-bottom: none !important;
+    padding-top: 3rem !important; /* More space for action buttons */
   }
 
   td::before {
     content: attr(data-label);
     position: absolute;
     left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40%;
-    padding-right: 10px;
-    white-space: normal;
+    top: 0.75rem;
+    width: calc(100% - 2rem);
     text-align: left;
-    font-weight: 700;
-    font-size: 0.7rem;
-    color: var(--text-light);
+    font-weight: 800;
+    font-size: 0.65rem;
+    color: var(--primary);
     text-transform: uppercase;
-    line-height: 1.2;
+    letter-spacing: 0.05em;
+    opacity: 0.8;
+  }
+
+  /* Adjustments for specific content inside TD */
+  td .flex {
+    justify-content: flex-start !important;
+  }
+  
+  td .badge {
+    display: inline-block;
   }
 }
 

@@ -112,13 +112,14 @@ if (signupForm) {
 
 // --- Global Handlers ---
 
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-  logoutBtn.addEventListener('click', (e) => {
+// Global Logout Handler (Event Delegation)
+document.addEventListener('click', (e) => {
+  const logoutBtn = e.target.closest('#logoutBtn') || e.target.closest('.logout-trigger');
+  if (logoutBtn) {
     e.preventDefault();
     logout();
-  });
-}
+  }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   const currentPath = window.location.pathname;
@@ -148,6 +149,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (userNameDisplay && user) {
     userNameDisplay.innerHTML = `<i class="fas fa-user-circle"></i> ${user.name}`;
     userNameDisplay.classList.remove('d-none');
+    // Ensure it's visible on mobile if d-md-block was used
+    userNameDisplay.classList.add('d-block');
   }
 
   const adminLink = document.getElementById('adminLink');
@@ -205,6 +208,20 @@ function setupMobileMenu() {
     const clonedLinks = navLinks.cloneNode(true);
     clonedLinks.style.display = 'flex';
     clonedLinks.style.flexDirection = 'column';
+    
+    // Remove IDs from cloned elements to prevent conflicts
+    clonedLinks.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    
+    // The global listener above will handle clicks on cloned buttons 
+    // as long as they had the id="logoutBtn" originally (but we removed it).
+    // Wait, if I remove the ID, the delegated listener won't find it by ID.
+    // Let's add a class instead.
+    const originalLogout = navLinks.querySelector('#logoutBtn');
+    if (originalLogout) {
+      const clonedLogout = Array.from(clonedLinks.querySelectorAll('a, button')).find(el => el.textContent.includes('Logout'));
+      if (clonedLogout) clonedLogout.classList.add('logout-trigger');
+    }
+
     mobileMenu.appendChild(clonedLinks);
   }
 
@@ -275,7 +292,8 @@ async function loadProducts(keyword = '') {
       `;
     }).join('');
   } catch (error) {
-    productsGrid.innerHTML = `<div class="text-center text-danger" style="grid-column: 1/-1;">Failed to load products.</div>`;
+    console.error('loadProducts Error:', error);
+    productsGrid.innerHTML = `<div class="text-center text-danger" style="grid-column: 1/-1;">Failed to load products. ${error.message}</div>`;
   }
 }
 
@@ -316,7 +334,8 @@ async function loadAdminProducts() {
       </tr>
     `).join('');
   } catch (error) {
-    adminProductsBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Failed to load products.</td></tr>`;
+    console.error('loadAdminProducts Error:', error);
+    adminProductsBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Failed to load products. ${error.message}</td></tr>`;
   }
 }
 
@@ -344,7 +363,8 @@ async function loadAdminUsers() {
       </tr>
     `).join('');
   } catch (error) {
-    adminUsersBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Failed to load users.</td></tr>`;
+    console.error('loadAdminUsers Error:', error);
+    adminUsersBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Failed to load users. ${error.message}</td></tr>`;
   }
 }
 
