@@ -175,7 +175,59 @@ document.addEventListener('DOMContentLoaded', () => {
     setupAdminModals();
     setupPdfGeneration();
   }
+
+  setupMobileMenu();
 });
+
+// --- Mobile Menu ---
+function setupMobileMenu() {
+  const navbar = document.querySelector('.navbar .container');
+  if (!navbar) return;
+
+  // Create Mobile Menu Toggle
+  const toggle = document.createElement('button');
+  toggle.className = 'mobile-menu-toggle';
+  toggle.innerHTML = '<i class="fas fa-bars"></i>';
+  navbar.appendChild(toggle);
+
+  // Create Overlay
+  const overlay = document.createElement('div');
+  overlay.className = 'menu-overlay';
+  document.body.appendChild(overlay);
+
+  // Create Mobile Menu
+  const mobileMenu = document.createElement('div');
+  mobileMenu.className = 'mobile-menu';
+  
+  // Clone nav links
+  const navLinks = document.querySelector('.nav-links');
+  if (navLinks) {
+    const clonedLinks = navLinks.cloneNode(true);
+    clonedLinks.style.display = 'flex';
+    clonedLinks.style.flexDirection = 'column';
+    mobileMenu.appendChild(clonedLinks);
+  }
+
+  document.body.appendChild(mobileMenu);
+
+  function toggleMenu() {
+    toggle.classList.toggle('active');
+    mobileMenu.classList.toggle('active');
+    overlay.classList.toggle('active');
+    toggle.innerHTML = mobileMenu.classList.contains('active') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+    document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+  }
+
+  toggle.addEventListener('click', toggleMenu);
+  overlay.addEventListener('click', toggleMenu);
+
+  // Close menu on link click
+  mobileMenu.querySelectorAll('.nav-link, .btn').forEach(link => {
+    link.addEventListener('click', () => {
+      if (mobileMenu.classList.contains('active')) toggleMenu();
+    });
+  });
+}
 
 // --- Dashboard Logic ---
 
@@ -243,15 +295,15 @@ async function loadAdminProducts() {
 
     adminProductsBody.innerHTML = products.map(product => `
       <tr>
-        <td>
+        <td data-label="Product">
           <div class="flex items-center gap-2">
             <img src="${product.image ? BASE_URL + product.image : 'https://via.placeholder.com/40x40'}" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover;">
             <strong>${product.title}</strong>
           </div>
         </td>
-        <td><span class="text-muted" style="font-size: 0.85rem;">${product.description.length > 60 ? product.description.substring(0, 60) + '...' : product.description}</span></td>
-        <td><div class="badge badge-user">${product.createdBy ? product.createdBy.name : 'Unknown'}</div></td>
-        <td>
+        <td data-label="Description"><span class="text-muted" style="font-size: 0.85rem;">${product.description.length > 60 ? product.description.substring(0, 60) + '...' : product.description}</span></td>
+        <td data-label="Author"><div class="badge badge-user">${product.createdBy ? product.createdBy.name : 'Unknown'}</div></td>
+        <td data-label="Actions">
           <div class="flex gap-2">
             <button class="btn btn-small btn-secondary" onclick="editProduct('${product._id}', '${product.title.replace(/'/g, "\\'")}', '${product.description.replace(/'/g, "\\'")}', '${product.image}')">
               <i class="fas fa-edit"></i>
@@ -282,11 +334,11 @@ async function loadAdminUsers() {
 
     adminUsersBody.innerHTML = users.map(u => `
       <tr>
-        <td><strong>${u.name}</strong></td>
-        <td>${u.email}</td>
-        <td><span class="badge ${u.role === 'Admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
-        <td>${new Date(u.createdAt).toLocaleDateString()}</td>
-        <td>
+        <td data-label="Name"><strong>${u.name}</strong></td>
+        <td data-label="Email">${u.email}</td>
+        <td data-label="Role"><span class="badge ${u.role === 'Admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+        <td data-label="Joined">${new Date(u.createdAt).toLocaleDateString()}</td>
+        <td data-label="Actions">
           ${u.role !== 'Admin' ? `<button class="btn btn-small btn-danger" onclick="deleteUser('${u._id}')"><i class="fas fa-user-minus"></i></button>` : '<span class="text-light">-</span>'}
         </td>
       </tr>
