@@ -1,5 +1,5 @@
-const API_URL = 'http://localhost:5000/api';
-const BASE_URL = 'http://localhost:5000';
+const API_URL = 'https://productx-backend-s73k.onrender.com/api';
+const BASE_URL = 'https://productx-backend-s73k.onrender.com';
 
 // --- Utility Functions ---
 
