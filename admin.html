@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProductX - Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <!-- Include jsPDF from CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="dashboard.html" class="brand">
+        <i class="fas fa-shield-halved"></i> ProductX <span class="badge badge-admin" style="margin-left: 0.5rem;">Admin</span>
+      </a>
+      <div class="nav-links">
+        <a href="dashboard.html" class="nav-link"><i class="fas fa-eye"></i> User View</a>
+        <a href="#" id="logoutBtn" class="btn btn-secondary btn-small"><i class="fas fa-sign-out-alt"></i> Logout</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div id="alertMessage" class="alert"></div>
+
+    <div class="page-header">
+      <div class="page-title">
+        <h2>Manage <span class="gradient-text">Inventory</span></h2>
+        <p>Control products and catalog from this panel.</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="generatePdfBtn" class="btn btn-secondary">
+          <i class="fas fa-file-pdf"></i> Export PDF
+        </button>
+        <button id="openAddProductModalBtn" class="btn btn-primary">
+          <i class="fas fa-plus"></i> Add New Product
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container mb-4">
+      <table id="adminProductsTable">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Description</th>
+            <th>Author</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminProductsBody">
+          <tr>
+            <td colspan="4" class="text-center">
+              <i class="fas fa-spinner fa-spin"></i> Loading products...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="page-header mt-4">
+      <div class="page-title">
+        <h3>User <span class="gradient-text">Management</span></h3>
+        <p>Manage system users and their roles.</p>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table id="adminUsersTable">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Date Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminUsersBody">
+          <tr>
+            <td colspan="5" class="text-center">
+              <i class="fas fa-spinner fa-spin"></i> Loading users...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <div id="productModal" class="modal">
+    <div class="modal-content">
+      <button class="close-btn" id="closeModalBtn">&times;</button>
+      
+      <div class="mb-4">
+        <h3 id="modalTitle">Add Product</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Fill in the details below to update the inventory.</p>
+      </div>
+
+      <form id="productForm">
+        <input type="hidden" id="productId">
+        <div class="form-group">
+          <label for="productTitle">Product Title</label>
+          <input type="text" id="productTitle" class="form-control" placeholder="Enter title" required>
+        </div>
+        <div class="form-group">
+          <label for="productDescription">Description</label>
+          <textarea id="productDescription" class="form-control" rows="3" placeholder="Enter description" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="productImage">Product Image</label>
+          <div style="position: relative;">
+            <input type="file" id="productImage" class="form-control" accept="image/*" style="padding-left: 2.5rem;">
+            <i class="fas fa-image" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-light);"></i>
+          </div>
+          <p style="font-size: 0.75rem; color: var(--text-light); margin-top: 0.5rem;">
+            <i class="fas fa-info-circle"></i> Recommended: 800x600px, Max 2MB (JPG, PNG).
+          </p>
+        </div>
+        
+        <div id="imagePreviewContainer" class="mb-4 d-none">
+          <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem;">Preview:</p>
+          <img id="imagePreview" src="" alt="Preview" style="width: 100%; height: 150px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="fas fa-save"></i> Save Product
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+

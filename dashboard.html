@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProductX - Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container">
+      <a href="dashboard.html" class="brand">
+        <i class="fas fa-cube"></i> ProductX
+      </a>
+      <div class="nav-links">
+        <span id="userNameDisplay" class="d-none d-md-block" style="font-weight: 600; color: var(--text-muted);"></span>
+        <a href="admin.html" id="adminLink" class="nav-link d-none"><i class="fas fa-user-shield"></i> Admin Panel</a>
+        <a href="#" id="logoutBtn" class="btn btn-secondary btn-small">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="page-header">
+      <div class="page-title">
+        <h2>Premium <span class="gradient-text">Collection</span></h2>
+        <p>Discover high-quality products curated for excellence.</p>
+      </div>
+      <div class="search-container">
+        <i class="fas fa-search" style="padding: 0 0.5rem; color: var(--text-light);"></i>
+        <input type="text" id="searchInput" class="search-input" placeholder="Search products...">
+        <button id="searchBtn" class="btn btn-primary btn-small">Search</button>
+      </div>
+    </div>
+
+    <div id="productsGrid" class="products-grid">
+      <!-- Products will be loaded here -->
+      <div class="text-center" style="grid-column: 1/-1; padding: 4rem;">
+        <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--primary);"></i>
+        <p style="margin-top: 1rem; color: var(--text-muted);">Loading premium products...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

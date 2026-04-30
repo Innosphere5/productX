@@ -1,0 +1,463 @@
+const API_URL = 'http://localhost:5000/api';
+const BASE_URL = 'http://localhost:5000';
+
+// --- Utility Functions ---
+
+function showAlert(message, type = 'error') {
+  const alertEl = document.getElementById('alertMessage');
+  if (!alertEl) return;
+  
+  alertEl.textContent = message;
+  alertEl.className = `alert alert-${type}`;
+  alertEl.style.display = 'block';
+  
+  setTimeout(() => {
+    alertEl.style.display = 'none';
+  }, 5000);
+}
+
+function getToken() {
+  return localStorage.getItem('token');
+}
+
+function getUser() {
+  const userStr = localStorage.getItem('user');
+  return userStr ? JSON.parse(userStr) : null;
+}
+
+function logout() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  window.location.href = 'login.html';
+}
+
+async function apiCall(endpoint, method = 'GET', body = null) {
+  const isFormData = body instanceof FormData;
+  
+  const headers = {};
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+  
+  const token = getToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  const options = {
+    method,
+    headers
+  };
+  
+  if (body) {
+    options.body = isFormData ? body : JSON.stringify(body);
+  }
+  
+  try {
+    const response = await fetch(`${API_URL}${endpoint}`, options);
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.message || 'Something went wrong');
+    }
+    
+    return data;
+  } catch (err) {
+    console.error('API Error:', err);
+    throw err;
+  }
+}
+
+// --- Authentication ---
+
+const loginForm = document.getElementById('loginForm');
+if (loginForm) {
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+
+    try {
+      const data = await apiCall('/auth/login', 'POST', { email, password });
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify({ name: data.name, email: data.email, role: data.role }));
+      
+      window.location.href = data.role === 'Admin' ? 'admin.html' : 'dashboard.html';
+    } catch (error) {
+      showAlert(error.message);
+    }
+  });
+}
+
+const signupForm = document.getElementById('signupForm');
+if (signupForm) {
+  signupForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('name').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const role = document.getElementById('role') ? document.getElementById('role').value : 'User';
+
+    try {
+      const data = await apiCall('/auth/register', 'POST', { name, email, password, role });
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify({ name: data.name, email: data.email, role: data.role }));
+      
+      window.location.href = data.role === 'Admin' ? 'admin.html' : 'dashboard.html';
+    } catch (error) {
+      showAlert(error.message);
+    }
+  });
+}
+
+// --- Global Handlers ---
+
+const logoutBtn = document.getElementById('logoutBtn');
+if (logoutBtn) {
+  logoutBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    logout();
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const currentPath = window.location.pathname;
+  const user = getUser();
+  const token = getToken();
+
+  // Redirect to login if not authenticated
+  if (!token && !currentPath.includes('login.html') && !currentPath.includes('signup.html')) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  // Redirect if already authenticated
+  if (token && (currentPath.includes('login.html') || currentPath.includes('signup.html') || currentPath.endsWith('/') || currentPath.endsWith('index.html'))) {
+    window.location.href = user && user.role === 'Admin' ? 'admin.html' : 'dashboard.html';
+    return;
+  }
+
+  // Admin Route Protection
+  if (currentPath.includes('admin.html') && (!user || user.role !== 'Admin')) {
+    window.location.href = 'dashboard.html';
+    return;
+  }
+
+  // Common UI Setup
+  const userNameDisplay = document.getElementById('userNameDisplay');
+  if (userNameDisplay && user) {
+    userNameDisplay.innerHTML = `<i class="fas fa-user-circle"></i> ${user.name}`;
+    userNameDisplay.classList.remove('d-none');
+  }
+
+  const adminLink = document.getElementById('adminLink');
+  if (adminLink && user && user.role === 'Admin') {
+    adminLink.classList.remove('d-none');
+  }
+
+  // Page Specific Setup
+  if (currentPath.includes('dashboard.html')) {
+    loadProducts();
+
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput');
+    if (searchBtn && searchInput) {
+      searchBtn.addEventListener('click', () => loadProducts(searchInput.value));
+      searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') loadProducts(searchInput.value);
+      });
+    }
+  }
+
+  if (currentPath.includes('admin.html')) {
+    loadAdminProducts();
+    loadAdminUsers();
+    setupAdminModals();
+    setupPdfGeneration();
+  }
+});
+
+// --- Dashboard Logic ---
+
+async function loadProducts(keyword = '') {
+  const productsGrid = document.getElementById('productsGrid');
+  if (!productsGrid) return;
+
+  try {
+    const url = keyword ? `/products?keyword=${encodeURIComponent(keyword)}` : '/products';
+    const products = await apiCall(url);
+    
+    if (products.length === 0) {
+      productsGrid.innerHTML = `
+        <div class="text-center" style="grid-column: 1/-1; padding: 4rem;">
+          <i class="fas fa-box-open fa-3x" style="color: var(--text-light); margin-bottom: 1rem;"></i>
+          <p style="color: var(--text-muted);">No premium products found.</p>
+        </div>`;
+      return;
+    }
+
+    productsGrid.innerHTML = products.map(product => {
+      const imageUrl = product.image ? `${BASE_URL}${product.image}` : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800';
+      const authorName = product.createdBy ? product.createdBy.name : 'Unknown';
+      const initial = authorName.charAt(0).toUpperCase();
+      
+      return `
+        <div class="product-card">
+          <div class="product-image-wrapper">
+            <img src="${imageUrl}" alt="${product.title}" class="product-image" onerror="this.src='https://via.placeholder.com/400x300?text=No+Image'">
+          </div>
+          <div class="product-content">
+            <h3 class="product-title">${product.title}</h3>
+            <p class="product-desc">${product.description}</p>
+            <div class="product-footer">
+              <div class="product-author">
+                <div class="author-avatar">${initial}</div>
+                <span>${authorName}</span>
+              </div>
+              <span style="font-size: 0.75rem; color: var(--text-light); font-weight: 500;">
+                <i class="far fa-calendar-alt"></i> ${new Date(product.createdAt).toLocaleDateString()}
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    productsGrid.innerHTML = `<div class="text-center text-danger" style="grid-column: 1/-1;">Failed to load products.</div>`;
+  }
+}
+
+// --- Admin Logic ---
+
+async function loadAdminProducts() {
+  const adminProductsBody = document.getElementById('adminProductsBody');
+  if (!adminProductsBody) return;
+
+  try {
+    const products = await apiCall('/products');
+    
+    if (products.length === 0) {
+      adminProductsBody.innerHTML = `<tr><td colspan="4" class="text-center">No products found.</td></tr>`;
+      return;
+    }
+
+    adminProductsBody.innerHTML = products.map(product => `
+      <tr>
+        <td>
+          <div class="flex items-center gap-2">
+            <img src="${product.image ? BASE_URL + product.image : 'https://via.placeholder.com/40x40'}" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover;">
+            <strong>${product.title}</strong>
+          </div>
+        </td>
+        <td><span class="text-muted" style="font-size: 0.85rem;">${product.description.length > 60 ? product.description.substring(0, 60) + '...' : product.description}</span></td>
+        <td><div class="badge badge-user">${product.createdBy ? product.createdBy.name : 'Unknown'}</div></td>
+        <td>
+          <div class="flex gap-2">
+            <button class="btn btn-small btn-secondary" onclick="editProduct('${product._id}', '${product.title.replace(/'/g, "\\'")}', '${product.description.replace(/'/g, "\\'")}', '${product.image}')">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button class="btn btn-small btn-danger" onclick="deleteProduct('${product._id}')">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (error) {
+    adminProductsBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Failed to load products.</td></tr>`;
+  }
+}
+
+async function loadAdminUsers() {
+  const adminUsersBody = document.getElementById('adminUsersBody');
+  if (!adminUsersBody) return;
+
+  try {
+    const users = await apiCall('/users');
+    
+    if (users.length === 0) {
+      adminUsersBody.innerHTML = `<tr><td colspan="5" class="text-center">No users found.</td></tr>`;
+      return;
+    }
+
+    adminUsersBody.innerHTML = users.map(u => `
+      <tr>
+        <td><strong>${u.name}</strong></td>
+        <td>${u.email}</td>
+        <td><span class="badge ${u.role === 'Admin' ? 'badge-admin' : 'badge-user'}">${u.role}</span></td>
+        <td>${new Date(u.createdAt).toLocaleDateString()}</td>
+        <td>
+          ${u.role !== 'Admin' ? `<button class="btn btn-small btn-danger" onclick="deleteUser('${u._id}')"><i class="fas fa-user-minus"></i></button>` : '<span class="text-light">-</span>'}
+        </td>
+      </tr>
+    `).join('');
+  } catch (error) {
+    adminUsersBody.innerHTML = `<tr><td colspan="5" class="text-center text-danger">Failed to load users.</td></tr>`;
+  }
+}
+
+function setupAdminModals() {
+  const modal = document.getElementById('productModal');
+  const openBtn = document.getElementById('openAddProductModalBtn');
+  const closeBtn = document.getElementById('closeModalBtn');
+  const form = document.getElementById('productForm');
+  const imageInput = document.getElementById('productImage');
+  const previewContainer = document.getElementById('imagePreviewContainer');
+  const previewImg = document.getElementById('imagePreview');
+
+  if (!modal || !openBtn || !closeBtn || !form) return;
+
+  openBtn.addEventListener('click', () => {
+    document.getElementById('modalTitle').textContent = 'Add New Product';
+    form.reset();
+    document.getElementById('productId').value = '';
+    previewContainer.classList.add('d-none');
+    modal.style.display = 'flex';
+  });
+
+  closeBtn.addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  window.addEventListener('click', (e) => {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+
+  // Image Preview Logic
+  if (imageInput) {
+    imageInput.addEventListener('change', function() {
+      const file = this.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewImg.src = e.target.result;
+          previewContainer.classList.remove('d-none');
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('productId').value;
+    const title = document.getElementById('productTitle').value;
+    const description = document.getElementById('productDescription').value;
+    const imageFile = imageInput.files[0];
+
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('description', description);
+    if (imageFile) {
+      formData.append('image', imageFile);
+    }
+
+    try {
+      if (id) {
+        await apiCall(`/products/${id}`, 'PUT', formData);
+        showAlert('Product updated successfully', 'success');
+      } else {
+        await apiCall('/products', 'POST', formData);
+        showAlert('Product created successfully', 'success');
+      }
+      modal.style.display = 'none';
+      loadAdminProducts();
+      form.reset();
+    } catch (error) {
+      showAlert(error.message);
+    }
+  });
+}
+
+window.editProduct = (id, title, description, image) => {
+  const modal = document.getElementById('productModal');
+  const previewContainer = document.getElementById('imagePreviewContainer');
+  const previewImg = document.getElementById('imagePreview');
+  
+  document.getElementById('modalTitle').textContent = 'Edit Product';
+  document.getElementById('productId').value = id;
+  document.getElementById('productTitle').value = title;
+  document.getElementById('productDescription').value = description;
+  
+  if (image && image !== 'null' && image !== 'undefined') {
+    previewImg.src = `${BASE_URL}${image}`;
+    previewContainer.classList.remove('d-none');
+  } else {
+    previewContainer.classList.add('d-none');
+  }
+  
+  modal.style.display = 'flex';
+};
+
+window.deleteProduct = async (id) => {
+  if (confirm('Are you sure you want to delete this product?')) {
+    try {
+      await apiCall(`/products/${id}`, 'DELETE');
+      showAlert('Product removed from inventory', 'success');
+      loadAdminProducts();
+    } catch (error) {
+      showAlert(error.message);
+    }
+  }
+};
+
+window.deleteUser = async (id) => {
+  if (confirm('Are you sure you want to delete this user account?')) {
+    try {
+      await apiCall(`/users/${id}`, 'DELETE');
+      showAlert('User account deleted', 'success');
+      loadAdminUsers();
+    } catch (error) {
+      showAlert(error.message);
+    }
+  }
+};
+
+// --- PDF Generation ---
+function setupPdfGeneration() {
+  const pdfBtn = document.getElementById('generatePdfBtn');
+  if (!pdfBtn) return;
+
+  pdfBtn.addEventListener('click', async () => {
+    try {
+      const products = await apiCall('/products');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(79, 70, 229);
+      doc.text('ProductX Inventory', 14, 22);
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
+      doc.text(`Total Items: ${products.length}`, 14, 35);
+      
+      const tableColumn = ["Product Title", "Description", "Created By", "Date Added"];
+      const tableRows = products.map(p => [
+        p.title,
+        p.description.length > 50 ? p.description.substring(0, 50) + '...' : p.description,
+        p.createdBy ? p.createdBy.name : 'Unknown',
+        new Date(p.createdAt).toLocaleDateString()
+      ]);
+
+      doc.autoTable({
+        head: [tableColumn],
+        body: tableRows,
+        startY: 45,
+        theme: 'striped',
+        headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold' },
+        styles: { font: "helvetica", fontSize: 9 },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
+      });
+
+      doc.save('ProductX_Inventory_Report.pdf');
+      showAlert('PDF report generated successfully', 'success');
+    } catch (error) {
+      showAlert('Failed to generate report: ' + error.message);
+    }
+  });
+}
+
