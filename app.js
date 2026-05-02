@@ -1,20 +1,52 @@
-const API_URL = 'https://productx-backend-s73k.onrender.com/api';
-const BASE_URL = 'https://productx-backend-s73k.onrender.com';
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.origin.includes('file://');
+const BASE_URL = isLocal ? 'http://localhost:5000' : 'https://productx-backend-s73k.onrender.com';
+const API_URL = `${BASE_URL}/api`;
+
+
+
 
 // --- Utility Functions ---
 
-function showAlert(message, type = 'error') {
-  const alertEl = document.getElementById('alertMessage');
-  if (!alertEl) return;
+function showToast(title, message, type = 'info') {
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
   
-  alertEl.textContent = message;
-  alertEl.className = `alert alert-${type}`;
-  alertEl.style.display = 'block';
+  const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
   
+  toast.innerHTML = `
+    <div class="toast-icon"><i class="fas ${icon}"></i></div>
+    <div class="toast-content">
+      <div class="toast-title">${title}</div>
+      <div class="toast-message">${message}</div>
+    </div>
+  `;
+
+  container.appendChild(toast);
+  
+  // Auto remove after animation
   setTimeout(() => {
-    alertEl.style.display = 'none';
+    toast.remove();
   }, 5000);
 }
+
+// Fallback for showAlert
+function showAlert(message, type = 'error') {
+  showToast(type === 'error' ? 'Error' : 'Success', message, type);
+}
+
+function handleImageError(img) {
+  img.onerror = null;
+  img.src = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800';
+  img.classList.add('image-fallback');
+}
+
 
 function getToken() {
   return localStorage.getItem('token');
@@ -290,7 +322,14 @@ async function loadProducts() {
     }
 
     productsGrid.innerHTML = products.map(product => {
-      const imageUrl = product.image ? `${BASE_URL}${product.image}` : 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800';
+      let imageUrl = 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&q=80&w=800';
+      if (product.image) {
+        if (product.image.startsWith('data:') || product.image.startsWith('http')) {
+          imageUrl = product.image;
+        } else {
+          imageUrl = `${BASE_URL}${product.image}`;
+        }
+      }
       const stockStatus = product.stock <= 0 ? '<span class="stock-badge stock-out">Out of Stock</span>' : 
                          product.stock < 10 ? `<span class="stock-badge stock-low">Low Stock: ${product.stock}</span>` : 
                          `<span class="text-muted" style="font-size: 0.75rem;">In Stock: ${product.stock}</span>`;
@@ -298,7 +337,7 @@ async function loadProducts() {
       return `
         <div class="product-card">
           <div class="product-image-wrapper">
-            <img src="${imageUrl}" alt="${product.title}" class="product-image" onerror="this.src='https://via.placeholder.com/400x300?text=No+Image'">
+            <img src="${imageUrl}" alt="${product.title}" class="product-image" onerror="handleImageError(this)">
             <div style="position: absolute; top: 1rem; right: 1rem;">${stockStatus}</div>
           </div>
           <div class="product-content">
@@ -330,7 +369,7 @@ window.buyProduct = async (id, title, price) => {
         products: [{ product: id, quantity: 1 }],
         shippingAddress: 'Dummy Address 123'
       });
-      showAlert(`Purchase of ${title} successful!`, 'success');
+      showToast('Order Placed', `Purchase of ${title} successful!`, 'success');
       loadProducts();
     } catch (error) {
       showAlert(error.message);
@@ -351,7 +390,7 @@ async function loadAdminProducts() {
       <tr>
         <td data-label="Product">
           <div class="flex items-center gap-2">
-            <img src="${product.image ? BASE_URL + product.image : 'https://via.placeholder.com/40x40'}" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover;">
+            <img src="${product.image ? (product.image.startsWith('data:') || product.image.startsWith('http') ? product.image : BASE_URL + product.image) : 'https://via.placeholder.com/40x40'}" style="width: 40px; height: 40px; border-radius: 8px; object-fit: cover;">
             <strong>${product.title}</strong>
           </div>
         </td>
@@ -410,7 +449,11 @@ async function loadAdminOrders() {
 window.updateOrderStatus = async (id, status) => {
   try {
     await apiCall(`/orders/${id}/status`, 'PATCH', { status });
-    showAlert('Order status updated', 'success');
+    if (status === 'Delivered') {
+      showToast('Order Delivered', 'The order has been marked as delivered and revenue added.', 'success');
+    } else {
+      showToast('Status Updated', `Order status changed to ${status}`, 'info');
+    }
     loadAdminStats();
   } catch (error) {
     showAlert(error.message);
@@ -560,7 +603,7 @@ window.editProduct = (id, title, description, image, price, stock, category) => 
   document.getElementById('productCategory').value = category;
   
   if (image && image !== 'null' && image !== 'undefined') {
-    previewImg.src = `${BASE_URL}${image}`;
+    previewImg.src = image.startsWith('data:') || image.startsWith('http') ? image : `${BASE_URL}${image}`;
     previewContainer.classList.remove('d-none');
   } else {
     previewContainer.classList.add('d-none');
